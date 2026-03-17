@@ -3,16 +3,14 @@ import { shortenPostRequestBodySchema } from '../validation/request.validation.j
 import {nanoid} from 'nanoid';
 import db from '../db/index.js';
 import { urlsTable } from '../model/url.model.js';
+import { ensureAuthenticated } from '../middleware/auth.middleware.js';
+import { eq } from 'drizzle-orm';
 
 const router = express.Router();
 
-router.post('/shorten', async function (req, res) {
-    const userID = req.user?.id;
 
-    if(!userID) 
-        return res
-        .status(401)
-        .json({error:'You must be logged in to access this resourse'});
+
+router.post('/shorten',ensureAuthenticated, async function (req, res) {
 
     const validationResult = await shortenPostRequestBodySchema.safeParseAsync(req.body);
 
@@ -41,6 +39,24 @@ router.post('/shorten', async function (req, res) {
         targetURL:result.targetURL,
     });
 
+});
+
+router.get('/:shortCode', async function(req,res){
+    const code = req.params.shortCode;
+   
+     const [result] = await db
+     .select({
+         targetURL: urlsTable.targetURL,
+     })
+     .from(urlsTable)
+     .where(eq(urlsTable.shortCode, code));
+ 
+     if(!result){
+         return res.status(404).json({error: 'Invalid URL'});
+     }
+ 
+     return res.redirect(result.targetURL);
+  
 });
 
 export default router;
