@@ -17,6 +17,7 @@ router.post('/signup', async (req, res) => {
     }
 
 const {firstname, lastname, email, password} = validationResult.data;
+    console.log(validationResult);
 
     const existingUser = await getUserByEmail(email);
 
@@ -51,7 +52,7 @@ router.post('/login', async(req,res) =>{
 
 
     const user = await getUserByEmail(email);
-    console.log(user);
+    // console.log(user);
 
     if(!user){
         return res

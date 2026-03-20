@@ -16,7 +16,6 @@ app.get('/', (req,res)=>{
     return res.json({status:'Server is up and running'});
 });
 
-
 app.use('/user', userRouter);
 app.use(urlRouter);
 

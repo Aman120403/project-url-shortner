@@ -4,11 +4,18 @@ import {nanoid} from 'nanoid';
 import db from '../db/index.js';
 import { urlsTable } from '../model/url.model.js';
 import { ensureAuthenticated } from '../middleware/auth.middleware.js';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 const router = express.Router();
 
-
+router.get('/codes', ensureAuthenticated, async function(req,res){
+    const codes = await db
+        .select()
+        .from(urlsTable)
+        .where(eq(urlsTable.userId, req.user.id));
+    
+    return res.json({codes});
+})
 
 router.post('/shorten',ensureAuthenticated, async function (req, res) {
 
@@ -20,6 +27,8 @@ router.post('/shorten',ensureAuthenticated, async function (req, res) {
     }
 
     const {url, code} =  validationResult.data;
+    // console.log(validationResult);
+    // console.log(validationResult.data);
     const shortCode = code ?? nanoid(6);
     const [result] = await db.insert(urlsTable).values({
         shortCode,
@@ -41,7 +50,17 @@ router.post('/shorten',ensureAuthenticated, async function (req, res) {
 
 });
 
-router.get('/:shortCode', async function(req,res){
+router.delete('/:id',ensureAuthenticated, async function(req,res){
+    const id = req.params.id;
+
+    await db.delete(urlsTable)
+    .where(and(eq(urlsTable.id, id) , eq(urlsTable.userId, req.user.id)));
+
+    return res.status(200).json({deleted:true});
+
+})
+
+router.get('/:shortCode',ensureAuthenticated, async function(req,res){
     const code = req.params.shortCode;
    
      const [result] = await db
